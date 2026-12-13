@@ -1,0 +1,600 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{xcolor}
+\definecolor{inkblue}{HTML}{174974}
+\usepackage[unicode,colorlinks=true,allcolors=inkblue,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={The logarithmic order of the excess in Erd\H{o}s Problem 635},
+  pdfauthor={Eugene Volokitin},
+  pdfsubject={Additive bounds for independent sets in a divisibility graph},
+  pdfkeywords={Erd\H{o}s Problem 635, extremal number theory, Lean 4}}
+\emergencystretch=3em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\dist}{\operatorname{dist}}
+
+\title[The excess in Erd\H{o}s Problem 635]{The Logarithmic Order of the Excess\\
+in Erd\H{o}s Problem 635}
+
+\author{Eugene Volokitin}
+\address{Saint Petersburg State University of Aerospace Instrumentation (SUAI), Saint Petersburg, Russia}
+
+\date{13 December 2026}
+
+\subjclass[2020]{Primary 11B75; Secondary 11A05, 05C69, 68V20}
+\keywords{Erd\H{o}s Problem \#635, divisor-difference graphs, independent sets, von Mangoldt weights, Lean 4 formal verification}
+
+
+\begin{document}
+\begin{abstract}
+For a fixed real number $t\ge 1$, let $M_t(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no two consecutive positive multiples of any integer $d\ge t$. For every fixed $t>1$ we prove that $M_t(N)\le \lceil N/2\rceil+C_t\log N$ for all $N\ge 2$. Together with the construction of Erd\H{o}s using the odd integers and the powers of two with odd exponents, this gives $M_t(N)-\lceil N/2\rceil=\Theta_t(\log N)$. The proof assigns weights from even elements of an admissible set to odd integers excluded by those elements. Prime-power divisors determine the initial weights. A correction near the upper endpoint and a counting argument over dyadic scales keep the total deficit within $O_t(\log N)$ while each odd integer receives at most one unit of weight. The proof is formalized in Lean 4 with Mathlib.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+How many even integers can one add to the odd integers in $[1,N]$ if a sufficiently large difference between two chosen numbers must never divide the larger one? More generally, could removing some odd integers allow a substantially larger set? We prove that, for every fixed threshold greater than one, the largest possible gain over the odd integers has logarithmic order.
+
+For a real number $t\ge 1$ and an integer $N\ge 0$, call $A\subseteq\{1,\ldots,N\}$ \emph{$t$-admissible} if
+\[
+  a,b\in A,\quad b-a\ge t\quad\Longrightarrow\quad (b-a)\nmid b.
+\]
+Write $M_t(N)$ for the maximum size of such a set. A forbidden pair has the form $kd,(k+1)d$, with $k\ge1$ and $d\ge t$ integers. Indeed, the difference $d$ divides the larger member exactly when it divides both members. Let $G_t(N)$ be the graph on $\{1,\ldots,N\}$ with these forbidden pairs as edges. Thus $M_t(N)$ is its independence number and depends on $t$ only through $\lceil t\rceil$.
+
+\begin{theorem}\label{thm:main}
+For every $N\ge0$, $M_1(N)=\lceil N/2\rceil$. For every fixed real $t>1$ there is an explicit constant $C_t>0$ such that for every integer $N\ge2$,
+\[
+ \frac{\log N}{4\log 2}\ \le\ M_t(N)-\left\lceil\frac N2\right\rceil
+ \ \le\ C_t\log N .
+\]
+In particular, $M_t(N)-\lceil N/2\rceil=\Theta_t(\log N)$ as $N\to\infty$.
+\end{theorem}
+
+The upper bound is the main result. For $t>1$, the odd integers together with $2,8,32,\ldots$ up to $N$ give a lower bound with excess $(\log N)/(2\log 2)+O(1)$. The simpler lower constant in Theorem~\ref{thm:main} works for every $N\ge 2$. For instance, at $N=80$ the construction gives $40$ odd integers and the three powers $2,8,32$. Two questions lie beyond our result. Is this construction optimal for $t=2$ for all $N$? Does the excess divided by $\log N$ have a limit for every fixed $t>1$?
+
+\subsection{Background}
+Erd\H{o}s asked the question in a letter to Ruzsa around 1980, according to the account in~\cite{Bloom635}, which cites~\cite{Gu83,Ru99}. The problem includes the weaker question whether $M_t(N)\le(1/2+o_t(1))N$. In January 2026 Price posted a proof of this estimate and a Lean formalization. Tao observed in the same discussion that it also follows from an inequality of Elliott~\cite[Lemma~4.7]{El79}, and suggested the scale $\log N/N$ for the error in the density~\cite{Bloom635}.
+
+Zheng, Zhang, Avigad, Tetali and Welleck~\cite[Appendix~C.4]{Zheng2026} gave the explicit upper bound $N/2+3N/\sqrt{\log\log N}$ for large $N$. Lopez~\cite[Theorem~B]{Lopez2026} obtained $N/2+3N\exp(-0.15\sqrt{\log N})$. His Conjecture~6.1 predicts an exact formula that would imply the logarithmic upper bound. Arun~\cite{Arun2026} subsequently bounded the excess by
+\[
+ O_t\bigl(N(\log N)^{2e}\exp(-\sqrt{(\log N)/3})\bigr).
+\]
+Theorem~\ref{thm:main} gives the logarithmic estimate directly, independently of the proposed identity. Determining $M_t(N)$ for general $t$ and $N$ remains open.
+
+\subsection{Idea of the proof}
+Let $S$ be the even part of an admissible set. Every odd neighbor of $S$ is excluded. It suffices to show that there are at least $|S|-O_t(\log N)$ such neighbors. We call the even vertices in $S$ \emph{senders} and the odd vertices \emph{slots}. We assign weights only along edges and give each slot capacity one. A sender should send one unit in total. We bound the sum of the positive deficits over all senders.
+
+The starting point is $\sum_{d\mid z}\Lambda(d)=\log z$. At an odd slot $z$, a prime power $d\mid z$ with $d\ge t$ can serve at most one of $z-d$ and $z+d$, since these two numbers are adjacent. This observation controls the load on $z$. In the other direction, a sender $x=Cu$ with $C$ a power of two and $u$ odd usually has two available signs for each eligible divisor of $u$. Its potential supply is governed by $2\log u$. Two obstructions are a small odd part and the loss of the upper sign when $x$ is close to $N$.
+
+Sections~\ref{sec:classification} and~\ref{sec:ordinary} address these obstructions. We reserve the slot $x-u$ for selected senders near the boundary and use $x\pm u$ to supplement ordinary senders. A reservation can block several steps, but all usual steps blocked by reservations at a given ordinary sender have the same prime base. Section~\ref{sec:capacity} resolves competition for the same slot. In Section~\ref{sec:shortfalls}, the divisibility of differences by powers of two makes the relevant logarithmic intervals disjoint. This controls the accumulated loss when the weights at contested slots have to be reduced.
+
+\section{Lower bound and reduction to weights}
+
+All logarithms below are natural ($\log = \ln$) unless explicitly written $\log_2$. For $n \ge 1$, write $n = C u$ uniquely with $C = 2^{\nu_2(n)}$ (the \emph{dyadic part} of $n$) and $u = n / 2^{\nu_2(n)}$ odd (the \emph{odd part} of $n$). Denote $\mathcal{O}_N := \{z \in \{1,\dots,N\} : z \text{ odd}\}$, so $|\mathcal{O}_N| = \lfloor (N+1)/2 \rfloor = \lceil N/2 \rceil$.
+
+\begin{proposition}[Thresholds and lower bound]\label{prop:lower}
+The following foundational properties hold.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item For every real $t \ge 1$, $N \ge 0$, and $A \subseteq \{1,\dots,N\}$, $A$ is $t$-admissible if and only if $A$ is $\lceil t \rceil$-admissible.
+  \item For every $N \ge 0$, $M_1(N) = \lfloor (N+1)/2 \rfloor$, achieved by $\mathcal{O}_N$.
+  \item For every integer $t \ge 2$ and every $N \ge 1$, the set $A_{\textnormal{Erd\H{o}s}}(N) := \mathcal{O}_N \cup \{2^{2k+1} : k \ge 0,\; 2^{2k+1} \le N\}$ is $t$-admissible of cardinality $\lfloor (N+1)/2 \rfloor + \lfloor (\lfloor \log_2 N \rfloor + 1)/2 \rfloor$. For every $N \ge 2$,
+  \[
+    M_t(N) \ge \left\lceil \frac{N}{2} \right\rceil + \frac{1}{4\log 2} \log N.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) For $a, b \in \N$, since $b - a \in \Z$, the inequality $b - a \ge t \ge 1$ holds in $\R$ if and only if $a < b$ and $b - a \ge \lceil t \rceil$ in $\N$.
+
+(b) For $t = 1$, consecutive elements $a, a+1$ satisfy $1 \mid (a+1)$, so $x \mapsto \lfloor (x-1)/2 \rfloor$ injects $A$ into $\{0,\dots,\lfloor(N+1)/2\rfloor-1\}$, while any two odd numbers have even difference, which cannot divide an odd integer.
+
+(c) No two odd integers are adjacent. Between an odd number $a$ and $2^{2k+1}$, the difference $d := |2^{2k+1}-a|$ is odd; the case $d = 1$ (e.g., $a = 1$, $k = 0$) violates $d \ge t \ge 2$ and imposes no constraint, while whenever $d \ge t \ge 2$ we have $d \ge 3$ odd, so $d$ cannot divide $2^{2k+1}$ (and hence divides neither $2^{2k+1}$ nor $a = 2^{2k+1} \pm d$). Between $2^{2i+1} < 2^{2j+1}$, the difference $2^{2i+1}(2^{2(j-i)}-1)$ has an odd factor $\ge 3$, which cannot divide $2^{2j+1}$. For $N \ge 2$, put $m = \lfloor \log_2 N \rfloor \ge 1$; then $4\lfloor (m+1)/2 \rfloor \ge 2m \ge m+1 > \log N / \log 2$.
+\end{proof}
+
+\begin{proposition}[Reduction to weights]\label{prop:master}
+Let $t \ge 1$, $N \ge 1$, and let $A \subseteq \{1,\dots,N\}$ be $t$-admissible. Put $S := \{x \in A : x \text{ even}\}$. Suppose $w : S \times \mathcal{O}_N \to \R$ and $E \ge 0$ satisfy:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item $w(x,z) \neq 0 \implies \{x,z\} \in E(G_t(N))$ for all $x \in S$, $z \in \mathcal{O}_N$;
+  \item $\sum_{x \in S} w(x,z) \le 1$ for every $z \in \mathcal{O}_N$;
+  \item $\sum_{x \in S} \max\bigl(0,\, 1 - \sum_{z \in \mathcal{O}_N} w(x,z)\bigr) \le E$.
+\end{enumerate}
+Then $|A| \le \lceil N/2 \rceil + E$.
+\end{proposition}
+
+\begin{proof}
+Write $O := A \cap \mathcal{O}_N$ and $M := \mathcal{O}_N \setminus O$. Independence of $A$ and~(i) give $w(x,z) = 0$ on $S \times O$, so $\sum_{x \in S}\sum_{z \in \mathcal{O}_N} w(x,z) = \sum_{z \in M}\sum_{x \in S} w(x,z) \le |M|$ by~(ii). By~(iii), $|S| - |M| \le \sum_{x \in S}\bigl(1 - \sum_{z \in \mathcal{O}_N} w(x,z)\bigr) \le E$, whence $|A| = |S| + |O| \le |M| + |O| + E = \lceil N/2 \rceil + E$.
+\end{proof}
+
+\section{Weights and parameters}\label{sec:params}
+
+From now on $t$ is an integer at least two. To avoid a conflict with the full admissible set, in the construction below $A$ denotes a power of two. We fix an independent set $S$ of even vertices. Write $a_+=\max(0,a)$ for the positive part of a real number. Set
+\[
+  Z := \log N, \quad T := \lcm(1,\dots,t-1), \quad
+  f(u) := \log u - \log \gcd(u, T), \quad J(z) := \log \min(N, 4z).
+\]
+Let $\Lambda$ be the von Mangoldt function ($\Lambda(p^j) = \log p$ for prime powers $p^j$, $j \ge 1$, and $0$ otherwise). Comparing valuations of $u$ and $\gcd(u,T)$ yields
+\begin{equation}\label{eq:f-identity}
+  f(u) = \sum_{\substack{d = p^j \mid u \\ d \ge t}} \Lambda(d).
+\end{equation}
+A \emph{usual step} at an odd slot $z$ is an odd prime power $d = p^j \ge t$ dividing $z$ which is not a large prime (Section~\ref{sec:classification}). Denote the set of usual steps at $z$ by $\mathcal{U}(z)$. At any odd $z$ and odd $d \mid z$ with $2d \ge t$, at most one of $z - d$ and $z + d$ lies in an independent set $S$, since $(z+d)-(z-d) = 2d \mid (z+d)$.
+
+We use the following constants, all independent of the set $S$. Only $P$ also depends on $N$.
+\begin{align}
+  b_0 &:= 3\log(2T), \qquad K := \lceil 6 e^{2 b_0} \rceil + 1 \;\ge 7, \label{eq:par1}\\
+  b &:= 2\log\bigl(2(K + 2)\bigr) + 2 b_0 + 10, \label{eq:par2}\\
+  a &:= 80\bigl(2\log K + 2\log 12 + b_0 + 2b + 20\bigr), \label{eq:par3}\\
+  U_0 &:= \max\bigl(t,\, \lceil e^a \rceil + 2,\, 2K + 10\bigr), \label{eq:par4}\\
+  \eta &:= \min\!\left(\frac{1}{4},\; \frac{1}{2}e^{-a/2},\; \frac{1}{24}e^{-(a+2b_0+20)}\right), \label{eq:par5}\\
+  H &:= \left\lceil \max\!\left(\sqrt{K} + 10,\; T e^{a + b_0 + 20},\; \frac{1}{\eta} + 10\right) \right\rceil + 10, \qquad P := H\sqrt{N}, \label{eq:par6}\\
+  N_0(t) &:= \max\!\Bigl(10^6,\, 100 H^6,\, 100 U_0^6,\, 100 K^6,\, 100 T^6,\,
+  \bigl\lceil e^{20(a + b + b_0 + 20)} \bigr\rceil + 100\Bigr). \label{eq:par7}
+\end{align}
+Write $C_{\mathrm{disc}}, C_{\mathrm{ord}}, C_{\mathrm{strip}}, C_{\mathrm{lp}}, C_{\mathrm{E1}}$ for the coefficients of $Z$ in the five shortfall bounds of Section~\ref{sec:shortfalls}. The paired large-prime class has no shortfall. In the text we bound these coefficients in terms of $t$ only. The formal proof gives explicit choices in \nolinkurl{Erdos635.C_main}. Set
+\[
+  C_{\mathrm{main}}(t)=\max\left\{C_{\mathrm{disc}}+C_{\mathrm{ord}}+C_{\mathrm{strip}}+C_{\mathrm{lp}}+C_{\mathrm{E1}},\,1,\,N_0(t)/\log 2\right\}.
+\]
+For $2\le N<N_0(t)$ we already have $M_t(N)\le N\le C_{\mathrm{main}}(t)\log N$. Henceforth we assume $N \ge N_0(t)$. Notice from~\eqref{eq:par3} and~\eqref{eq:par6} that $a \ge 160\log K$ gives $H \ge e^{a+b_0+20} \ge 10K$, while~\eqref{eq:par5}--\eqref{eq:par6} yield $\log H \le a + 2b_0 + \log T + 24$. Since $\log T \le b_0/3$, the exponential term in~\eqref{eq:par7} gives $6\log(4H) < 20(a + b + b_0 + 20) \le Z = \log N$, hence $(4H)^6 < N$ (so $4P < N^{2/3}$), alongside $P^2 > N + 1$ and $P < N/10$.
+
+These constants aim to cover all $N$ in one inequality. They give a very weak numerical bound. At $t=2$ we have $T=1$, $K=385$ and
+\[
+  C_{\mathrm{main}}(2)\ge N_0(2)/\log 2>10^{65000}.
+\]
+Indeed, substituting $\log 2>0.69$, $\log 12>2.48$, $\log 385>5.95$ and $\log 774>6.65$ in~\eqref{eq:par1}--\eqref{eq:par3} gives $20(a+b+b_0+20)>65000\cdot 2.31>65000\log 10$.
+
+\section{Classification and dyadic reservations}\label{sec:classification}
+
+For $x = Cu \in S$ ($C = 2^{\nu_2(x)} \ge 2$, $u$ odd), put $r_x := N - x$.
+
+\begin{definition}[Exceptional and large primes]
+A prime $p > P$ is \emph{exceptional} if $p \mid (C - 1)$ or $p \mid (C + 1)$ for some dyadic integer $2 \le C \le N$. A prime $p > P$ that is not exceptional is called \emph{large}.
+\end{definition}
+
+Because $P^2 > N$, each integer $C \pm 1 \le N + 1$ has at most one prime divisor $> P$, so there are at most $2(\lfloor \log_2 N \rfloor + 1) \le 6 Z$ exceptional primes. Each has at most one multiple $x \in S$ with $r_x < p$; we \emph{discard} these $O(Z)$ senders. Every remaining $x = Cu \in S$ falls into one of five mutually exclusive classes.
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Upper large-prime}: divisible by a (necessarily unique, since $P^2 > N$) large prime $p > P$ with $r_x < p$.
+  \item \emph{Paired large-prime}: divisible by a large prime $p > P$ with $p \le r_x$.
+  \item \emph{Strip upper}: divisible by no large prime, with $r_x < P$.
+  \item \emph{Prime-power \textup{(E1)} upper}: divisible by no large prime, with $r_x \ge P$, and satisfying
+  \begin{equation}\label{eq:E1}
+    P \le r_x < p^e, \qquad p^e \mid u, \quad e = \nu_p(u) \ge 2, \quad p \le P \text{ odd prime.}
+  \end{equation}
+  (Again, $p$ is unique because $P^2 > N$.)
+  \item \emph{Ordinary}: all remaining senders. Every ordinary sender $x = Cu$ has $r_x \ge P$ and $d \le r_x$ for every odd prime power $d \mid u$, so both $x - d$ and $x + d$ lie in $[1,N]$.
+\end{enumerate}
+
+We abbreviate large-prime by LP. The combined \emph{upper} senders are classes (1), (3), and (4). Discard all upper senders with $C > \sqrt{N}/(2H)$: any such sender has $u = x/C < 2H\sqrt{N} = 2P$, hence $r_x < 2P$ in all three upper classes, and all such senders are multiples of the common dyadic integer $2^{\lceil \log_2(\sqrt{N}/(2H)) \rceil} \ge \sqrt{N}/(2H)$, leaving at most $4H^2 + 1 = O_t(1)$ discarded senders.
+
+For every surviving \emph{low-dyadic upper sender} $x = Cu$ ($2 \le C \le \sqrt{N}/(2H)$), define its \emph{prospective reservation}
+\[
+  z_0(x) := (C - 1)u \in I_C, \qquad I_A := \left(\frac{A-1}{A+1}N,\; \frac{A-1}{A}N\right].
+\]
+For distinct dyadic integers $2 \le A_1 < A_2$, comparing $I_{A_1}$ and $I_{2A_1}$ shows that the intervals $I_A$ are pairwise disjoint. Because $u > P$ for all low-dyadic upper senders, $z_0(x)$ is adjacent to $x$ in $G_t(N)$ and satisfies $N/3 < z_0(x) < N - P$, hence $J(z_0(x)) = Z$. For fixed $A$, the slots $z_0(x) = (A-1)u$ are distinct multiples of $A-1$, so $z_0$ is injective on low-dyadic upper senders. Call $z_0(x)$ \emph{well inside $I_A$} (with $A=C$) if
+\begin{equation}\label{eq:well-inside}
+  \frac{A-1}{A+1}N + 10 T(A-1) < z_0(x)
+  \qquad\text{and}\qquad
+  z_0(x) + 10 T(A-1) \le \frac{A-1}{A}N.
+\end{equation}
+Discard every non-omitted low-dyadic upper sender whose $z_0(x)$ fails~\eqref{eq:well-inside}; this costs at most $20T + 2$ senders per dyadic $A$, totaling $\le 3(20T + 2) Z = O_t(Z)$.
+
+\medskip
+\noindent\textbf{The Omission Rule.} \emph{Omit the reservation $z_0(x)$ from the outset whenever $4 \mid C$ and $3 \mid u$ (i.e.\ $12 \mid x$).}
+\medskip
+
+All other surviving low-dyadic upper senders have a \emph{retained reservation} $z_0(x) = (A-1)u$ satisfying~\eqref{eq:well-inside}, which \emph{prohibits} at slot $z_0(x)$ every usual step $d$ dividing $T(A-1)$:
+\begin{equation}\label{eq:prohib}
+  d \mid T(A-1).
+\end{equation}
+Comparing valuations at $z_0 = (A-1)u$, the sum of $\Lambda(d)$ over all unprohibited usual steps $d \in \mathcal{U}(z_0)$ equals $f(u)$ (or $f(u/p)$ when a large prime $p \mid u$ is excluded from $\mathcal{U}(z_0)$). We freeze the prohibition list~\eqref{eq:prohib} permanently to determine losses for ordinary senders, even if an \textup{(E1)} special load at $z_0$ is later omitted in Section~\ref{sec:E1}.
+
+\begin{lemma}[Loss Structure and Double-Loss Restoration]\label{lem:double-loss}
+Let $y \in S$ be an ordinary sender, and say that sign $\varepsilon \in \{-1, +1\}$ at a usual step $d = q^i \mid y$ is \emph{lost} if $y + \varepsilon d$ is a retained reservation $z_0(x)$ prohibiting $d$ via~\eqref{eq:prohib}.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Every lost sign at $y$ forces $y \in I_A$ for the unique dyadic index $A = 2^{\nu_2(x)}$ of its witnessing reservation. Putting $g := \gcd(y, A-1)$, every lost step $d = q^i$ satisfies $q \mid (A-1)$ and $g = \gcd(q^i, A-1) > 1$. In particular, all lost signs at $y$ share the same dyadic index $A$ and the same prime base $q$.
+  \item Letting $v := \nu_q(g)$, $h := \nu_q(A-1)$, and $e := \nu_q(T)$, every lost step $d = q^i$ satisfies $v = \min(i, h)$ and $i \le h + e$, hence $v \le i \le v + e$. Consequently, if $q < t$, there are at most $e + 1$ lost steps at $y$ and their von Mangoldt sum satisfies $\sum_{d \text{ lost}} \Lambda(d) \le (e+1)\log q \le 2\log T$.
+  \item If $q \ge t$, then $e = 0$ and therefore $i = v$ is uniquely determined (at most one step $q^v$ dividing $A-1$ can lose a sign at $y$).
+  \item If \emph{both} signs $y \pm q^v$ are lost for a prime base $q \ge t$, then $v = 1$, $A = q + 1 \ge 4$ (so $q$ is a Mersenne prime), and $3 \mid (y/q)$. Moreover, if $4 \mid (y/q)$, then the two substitute slots $y \pm 3q$ lie in $I_A$, are adjacent to $y$, are \emph{unreserved}, have $q$ unprohibited and unused by any ordinary sender (by independence at distances $2q, 4q$), and cannot be claimed by two distinct senders (whose quotients $y/q$ would differ by $6$ while both divisible by $4$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For any lost step $d = q^i \ge t$ with $d \mid T(A-1)$ and $z_0 = y + \varepsilon d$ well inside $I_A$, we have $d \le T(A-1)$, so~\eqref{eq:well-inside} implies $y \in I_A$.
+
+By pairwise disjointness of $\{I_A\}$, all lost signs at $y$ share the same $A$. Because $d = q^i \ge t$ while every prime power dividing $T = \lcm(1,\dots,t-1)$ is $\le t - 1$, we have $q^i \nmid T$; since $q^i \mid T(A-1)$, it follows that $q \mid (A-1)$. From $A-1 \mid (y + \varepsilon q^i)$ we obtain $g = \gcd(y, A-1) = \gcd(q^i, A-1)$, which is divisible by $q$ and hence $> 1$. Because $g$ depends only on $(y, A)$ and is a nontrivial power of $q$, the prime base $q$ is uniquely determined by $y$.
+
+(b) Taking $q$-adic valuations in $g = \gcd(q^i, A-1)$ and $q^i \mid T(A-1)$ gives $v = \min(i, h)$ and $i \le h + e$. If $v < h$, then $v = \min(i, h)$ forces $i = v$; if $v = h$, then $v = h \le i \le h + e = v + e$. In either case $i \in [v, v+e]$, giving at most $e + 1$ possible lost steps $d = q^i$. When $q < t$, we have $q \mid T$ and $q^e \mid T$, so $q^{e+1} \le T^2$ and $\sum \Lambda(d) \le (e+1)\log q = \log(q^{e+1}) \le 2\log T$.
+
+(c) When $q \ge t$, $q \nmid T$, so $e = \nu_q(T) = 0$, and $v \le i \le v + e$ collapses to $i = v$. (Note that $i$ need not equal $\nu_q(y)$: one can have $\nu_q(y) > v = h = i$, for instance $A = 2^{20}$, $q = 5$, $h = 2$, $i = 2$, and $5^4 \mid y$.)
+
+(d) If both $y - q^v$ and $y + q^v$ are divisible by $A-1$, then $A-1 \mid 2q^v$; since $A-1$ is odd, $A-1 = q^v$. If $v \ge 2$ were even, $A = q^v + 1 \equiv 2 \pmod{4}$ contradicts $A = 2^a \ge 4$; if $v \ge 3$ were odd, $(q+1) \mid (q^v+1) = A$ forces $q+1$ to be a power of $2$, making $(q^v+1)/(q+1) > 1$ an odd divisor of $A$, impossible. Thus $v = 1$ and $A = q + 1 \ge 4$. Write $y = qU$. The two reserved slots $q(U \pm 1) = (A-1)(U \pm 1)$ come from upper senders $A(U \pm 1)$ with retained reservations. Since $4 \mid A$, the omission rule forces $3 \nmid (U-1)$ and $3 \nmid (U+1)$, hence $3 \mid U$.
+
+When $4 \mid U$, we have $4q \mid y$ and $3q \mid y$; both $q(U \pm 3)$ lie in $I_A$ by~\eqref{eq:well-inside} and are multiples of $3q$, so by the omission rule neither can be a retained reservation of an upper sender $A(U \pm 3)$. Independence from $y$ forbids $q(U \pm 2), q(U \pm 4) \in S$ (differences $2q, 4q$ divide $y$), and two senders $qU_1, qU_2$ claiming the same slot $q(U_1 \pm 3) = q(U_2 \mp 3)$ satisfy $|U_1 - U_2| = 6$, impossible when $4 \mid U_1, U_2$.
+\end{proof}
+
+\section{Ordinary senders and adaptive markers}\label{sec:ordinary}
+
+Discard all ordinary senders $y = Dw$ with $w < U_0$; this costs at most $U_0(\lfloor \log_2 N \rfloor + 1) \le 3 U_0 Z = O_t(Z)$. For each surviving ordinary sender $y = Dw$ ($w \ge U_0$), define its preliminary loss parameter $k_y^{\mathrm{pre}}$ as:
+\begin{itemize}[leftmargin=2em]
+  \item $0$ if $y$ has no lost sign at any prime base $q \ge t$;
+  \item $\log q$ if $y$ has a single lost sign at base $q \ge t$, or a double loss restored via Lemma~\ref{lem:double-loss}(d) (i.e.\ $4 \mid D$);
+  \item $2\log q$ if $y$ has an unrestored double loss ($D = 2$).
+\end{itemize}
+Set $L_y := \log(6y)$ and $s_y^{\mathrm{pre}} := \bigl(\frac{1}{2} - \frac{\log w - k_y^{\mathrm{pre}}/2 - b_0}{L_y}\bigr)_+$. For an unrestored double loss ($D = 2$, $q = A-1$, $y \in I_A$), we have $y > N/3$ and $q < A \le \sqrt{N}/(2H)$, so $w = y/2 > N/6$ and $6 y q^2 e^{2b_0} \le K N \cdot \frac{N}{4 H^2} < \frac{N^2}{36} < w^2$ (since $10 K \le H$), which forces $s_y^{\mathrm{pre}} = 0$. Hence every ordinary sender with $s_x^{\mathrm{pre}} > 0$ has $k_x^{\mathrm{pre}} \in \{0, \log q\}$.
+
+\medskip
+\noindent\textbf{Trimming.} For any ordinary sender $x = Cu$ with $s_x^{\mathrm{pre}} > 0$ and $k_x^{\mathrm{pre}} = \log q$ (witnessing index $A$), \emph{reset} $k_x := 0$ whenever any of the three conditions holds:
+\begin{equation}\label{eq:trim}
+  A \ge N^{1/3}, \qquad \dist(x, \partial I_A) \le 3P + \frac{3N}{C}, \qquad C \ge \frac{\eta N}{A\sqrt{q}}.
+\end{equation}
+Otherwise keep $k_x := k_x^{\mathrm{pre}}$. Recompute $Q_x := \max\{L_x,\, 2\log u - k_x - 2b_0\}$, $s_x := \bigl(\frac{1}{2} - \frac{\log u - k_x/2 - b_0}{L_x}\bigr)_+$, and $q_x := 1$ if $k_x = 0$ else $q$.
+
+\begin{lemma}[Trimming Cost, Marker Geometry, and Capacity Hypotheses]\label{lem:trim-geometry}
+The trimmed markers satisfy the following four estimates.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item For every reset ordinary sender, charging a credit $\log q / Z$ compensates for reducing $k_x$ from $\log q$ to $0$. The sum of $\log q / Z$ over all reset senders is $O_t(Z)$.
+  \item Every ordinary sender $x = Cu$ with active supplement $s_x > 0$ satisfies $C \ge 4$ and
+  \begin{equation}\label{eq:marker-box}
+    u \le K C q_x, \qquad u/q_x \le \sqrt{K N / q_x}.
+  \end{equation}
+  \item For every retained active marker $z = M u$ ($M = C \pm 1$) with $q = q_x > 1$, we have:
+  \begin{equation}\label{eq:eq5}
+    z,\, z \pm h \in I_A \quad (0 \le h \le P), \qquad M\sqrt{q} \le \frac{2\eta N}{A}, \qquad u > \frac{A\sqrt{q}}{3\eta}.
+  \end{equation}
+  In particular, no active marker is divisible by any large prime $p > P$.
+  \item For every active marker $z = M u$ ($M = C \pm 1$, $m = \log M$, $k = \log q_x$, $L = L_x$, $J = J(z)$), all hypotheses of the marker capacity inequality hold with $c_1 := 2\log K + \log 12$: namely $0 \le L - J \le \log 12$, $L/2 \le J$, $L - c_1 \le 2m + k \le 3L$, $L/5 \le m$, $L/2 \le 2m + k - b$, $a \le L$, and the margin condition $c_1 + 2\log 12 + b_0 + 2b \le a/80$. Consequently,
+  \begin{equation}\label{eq:marker-cap}
+    \frac{m}{2m + k + a} + \mathbf{1}_{q_x > 1}\frac{k}{2m + k - b} + \frac{\log u - k}{J} + s_x \le 1.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For a reset sender $x = Cu$ with $s_x^{\mathrm{pre}} > 0$, we have $u \le K C q$ and $x \in I_A \implies x > N/3$, hence $C \ge \sqrt{N/(3Kq)}$. Let $C_{\min}$ be the least power of $2$ with $C_{\min} \ge \sqrt{N/(3Kq)}$; since $C$ is a power of $2$, $C_{\min} \mid C$. Moreover $x \equiv \pm q^v \pmod{A-1}$ with $q^v \mid A-1$. In the first two regimes of~\eqref{eq:trim}, $x$ lies in an interval of length $\le N/A$ (for $A \ge N^{1/3}$) or in the union of two short intervals of length $O(P + \sqrt{KNq})$ around the two endpoints of $I_A$ (near $\partial I_A$), and in a single residue class modulo $\lcm(C_{\min}, A-1) \gg_t A\sqrt{N/q}$, yielding $O_t(1)$ senders per $(A, q^v, \pm)$. In the third regime, letting $C_{\min}^{(3)}$ be the least power of $2$ with $C_{\min}^{(3)} \ge \eta N/(A\sqrt{q})$, both $q \mid u$ and $C_{\min}^{(3)} \mid C$ make $x$ a multiple of the common integer $q C_{\min}^{(3)} \ge \eta N\sqrt{q}/A$ inside $I_A$ (length $\le N/A$), again giving $O_t(1)$ senders. Summing $\log q / Z$ over $q^v \mid A-1$ uses $\sum_{q^v \mid A-1} \log q = \log(A-1) \le Z$, and summing over $O(Z)$ dyadic $A$ gives $O_t(Z)$.
+
+(b) From $s_x > 0$, $\log u < \frac{1}{2}\log(6Cu) + \frac{1}{2}\log q_x + b_0$, so $u < 6e^{2b_0} C q_x \le K C q_x$ by~\eqref{eq:par1}. Multiplying by $u/q_x^2$ gives $(u/q_x)^2 \le K x/q_x \le K N/q_x$. Since $u \ge U_0 > 2K$ and $C$ is dyadic, $C = 2$ is impossible when $q_x = 1$; when $q_x > 1$, $C = 2$ would give $N/3 < 2u \le 4Kq < 4KA$ and $A^3 < N$, contradicting $N \ge 100 K^6$. Thus $C \ge 4$.
+
+(c) Since $x$ was not reset, $\dist(x,\partial I_A) > 3P + 3N/C \ge P + u$ (as $u \le N/C$), so $|(Mu \pm h) - Cu| \le u + P < \dist(x,\partial I_A)$ puts $z, z \pm h \in I_A$. Since $M \le 2C < 2\eta N/(A\sqrt{q})$, $M\sqrt{q} \le 2\eta N/A$. For the lower bound on $u$, we use $x = Cu > \frac{A-1}{A+1}N \ge N/3$ (for $A \ge 2$) directly together with $C < \eta N/(A\sqrt{q})$ to obtain
+\[
+  u = \frac{x}{C} > \frac{N/3}{\eta N/(A\sqrt{q})} = \frac{A\sqrt{q}}{3\eta}.
+\]
+A large prime $p > P$ cannot divide $M = C \pm 1$ by definition of exceptional primes, nor divide $u$: for $q_x = 1$, $u \le \sqrt{KN} < P$; for $q_x > 1$, $q_x < A < N^{1/3} < P$ and $u/q_x \le \sqrt{KN} < P$.
+
+(d) Because $C \ge 4$, we have $\frac{3}{4}C \le M \le \frac{5}{4}C$, whence $4z \le 6x$ and $6x \le 12\min(N, 4z)$, giving $0 \le L - J \le \log 12 < 3$. Since $u \ge U_0 > e^a$ and $u < 6x$, we have $L > a \ge 1600$, so $J \ge L - 3 > L/2$. From $6x = 6Cu \le 6K C^2 q_x \le 12 K^2 M^2 q_x$ (using $3C \le 4M$ and $K \ge 1$), taking logs gives $2m + k \ge L - c_1$ with $c_1 = 2\log K + \log 12$, while $M, q_x \le 6x$ gives $2m + k \le 3L$. By~\eqref{eq:par3},
+\[
+  c_1 + 2\log 12 + b_0 + 2b = 2\log K + 3\log 12 + b_0 + 2b \le \frac{a}{80} = 2\log K + 2\log 12 + b_0 + 2b + 20
+\]
+(as $\log 12 < 3 < 20$), which also implies $c_1 + b \le a/80 < L/2$ and hence $2m + k - b \ge L/2$. For $m \ge L/5$: if $q_x = 1$, $2m \ge L - c_1 > \frac{2}{5}L$; if $q_x > 1$, $q_x < A < N^{1/3}$ and $x > N/3$ imply $k < \frac{1}{3}\log N < \frac{1}{3}L$, so $2m \ge L - c_1 - \frac{1}{3}L > \frac{2}{5}L$. Setting $D := 2m + k$, we decompose the left-hand side of~\eqref{eq:marker-cap} minus $1$ as
+\[
+  -\!\left(\frac{m}{D} - \frac{m}{D+a}\right) + \mathbf{1}_{q_x > 1}\!\left(\frac{k}{D-b} - \frac{k}{D}\right)
+  + \frac{k}{2}\!\left(\frac{1}{D} - \frac{1}{L}\right) + (\log u - k)\!\left(\frac{1}{J} - \frac{1}{L}\right) + \frac{b_0}{L}.
+\]
+Using $D(D+a) \le 12 L^2$ and $m \ge L/5$ gives $\frac{m}{D} - \frac{m}{D+a} = \frac{ma}{D(D+a)} \ge \frac{a}{80 L}$. Using $k \le D$ and $D - b \ge L/2$ gives $\frac{k}{D-b} - \frac{k}{D} \le \frac{2b}{L}$. Using $L - D \le c_1$ gives $\frac{k}{2}(\frac{1}{D}-\frac{1}{L}) \le \frac{c_1}{L}$, and using $\log u - k \le L$, $L - J \le \log 12$, and $J \ge L/2$ gives $(\log u - k)(\frac{1}{J} - \frac{1}{L}) \le \frac{2\log 12}{L}$. Summing yields $\le (c_1 + 2\log 12 + b_0 + 2b - a/80)/L \le 0$.
+\end{proof}
+
+\section{Marker collisions and slot capacity}\label{sec:capacity}
+
+Each active sender $x=Cu$ proposes the two slots $x-u$ and $x+u$. Both lie in $[1,N]$. For $q_x=1$, we have $u\le \sqrt{KN}<P\le N-x$, while for $q_x>1$ the trimming argument in Lemma~\ref{lem:trim-geometry}(c) places both in $I_A$. In either case $u\ge U_0\ge t$, so both slots are neighbors of $x$.
+
+For each odd slot $z \in \mathcal{O}_N$ that is \emph{not} a retained reservation of a strip sender, if at least one ordinary sender $x$ has $s_x > 0$ and $z \in \{(C-1)u, (C+1)u\}$, call $z$ a \emph{retained marker} and assign it to the unique \emph{marker winner} $x^*(z)$ maximizing $C = 2^{\nu_2(x)}$, breaking ties in favor of the largest $x$. Equal-$C$ ties do occur. For $t = 2$, any sufficiently large power of two $C$ with $C - 1 \ge U_0$ and $N \ge \max(N_0, 4C^2)$, the independent pair $S = \{C(C-1), C(C+1)\}$ consists of two ordinary active senders with equal dyadic part $C$ colliding at $z = C^2 - 1$, where the tie-breaker selects $C(C+1)$. Every losing prospective marker at $z$ (whether with strictly smaller $C$ or tied $C$ and smaller $x$) and every prospective marker omitted at a strip reservation is charged as a credit.
+
+\begin{lemma}[Marker Collisions and Strip Omissions]\label{lem:collisions}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item The total supplement $\sum s_y$ over all prospective markers that lose a collision, summed over all odd slots (including equal-$C$ ties broken by $x^*(z) > y$) is $O_t(Z)$.
+  \item The total supplement $\sum s_y$ over all prospective markers omitted because $z$ coincides with a retained reservation of a strip sender is $O_t(Z)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) In this part of the proof $a,b$ denote dyadic exponents, $n=\log_2 N$, and $K_*,L_*$ denote local odd coefficients. We keep $K$ for the constant in~\eqref{eq:par1}. Each removed marker $y = Dv$ ($D = 2^b$, $v$ odd) meets the winning retained marker $x=x^*(z)=Cu$, $C=2^a$, at $z = K_* u = L_* v$ with $K_* = 2^a + s$, $L_* = 2^b + h$, $a \ge b \ge 1$ (including ties $a = b$, where $x > y$ forces $K_* = 2^a - 1$, $L_* = 2^a + 1$ with opposite signs $s = -1, h = 1$ and $g = \gcd(C-1, C+1) = 1$), $s, h \in \{-1, 1\}$, and supplement bounded by $(c + \log_2(Dq/v))_+ / \log_2(2y)$ for a constant $c = c(t) \ge 1$, where $q = q_y$. Put $g := \gcd(K_*, L_*)$ and $G := \gcd(a, b)$. Since $x \neq y$ (when $a = b$, necessarily $s \neq h$), $g$ divides the nonzero integer $s - 2^{a-b}h$, so $g \le 2^{a-b+1}$; moreover $2^a \equiv -s$, $2^b \equiv -h \pmod{g}$ imply $2^G \equiv \pm 1 \pmod{g}$ (as $g$ is odd), so $g \le 2^G + 1$. Writing $v = K_* m / g$ with $m \ge 1$ odd gives $y = D K_* m / g$.
+\begin{itemize}[leftmargin=2em]
+  \item If $q = 1$, then $v\ll_t D$. Since $g\le 2^{a-b+1}$ and $K_*\ge 2^{a-1}$, we have $Dg/K_*\le4$. Hence $m=vg/K_*\ll_t 1$ and $D/v\le4$. Also $g\le L_*\le2D$, so $2^{a-1}\le K_*\le vg\ll_t D^2$. Thus $a\le2b+O_t(1)$, while $s_y\ll_t1/b$. Summing over $a$ first costs $O_t(1)$ per $b$, giving $O_t(n)$.
+  \item If $q > 1$, then $y \in I_A$ implies $y > N/3$, so it suffices to bound the sum of $(c+\gamma)_+$ by $O_t(n^2)$, where $\gamma=\log_2(Dq/v)$ and $R=\log_2 q$. From marker activity $s_y > 0$ (giving $v \le K D q \ll_t D q$), $g \le 2^{a-b+1}$, $y \in I_A$, and $q \le A$, we have $m=g v/K_*\ll_t q\le A$ since $Dg/K_*\le4$ and $0 \le Ng/(DK_*) - m < 2m/(A-1)$, allowing only $O_t(1)$ choices of $m$ per $(a,b,s,h)$ across all $(q,A)$. This handles all $\gamma \le 4$. For $\gamma > 4$, $m \le 4q 2^{-\gamma} < q$ forces $q \mid (K_*/g)$, so for fixed $(a,s)$ the distinct primes $q$ satisfy $\sum_q R \le \log_2 K_* \le a + 1$. Since $v=y/D$ and $N/3<y\le N$, we have $\gamma=2b+R-n+O(1)$. Independently, $m\ge1$ and $Dg/K_*\le4$ imply $\gamma\le R+2$. Finally $1\le m=Dqg2^{-\gamma}/K_*$ and $g\le 2^G+1$ give $a-b\le G+R+O(1)$.
+  \item Fixing $(a,s,h,q)$, let $b_i < b_j$ be two surviving indices. Because $m_i g_j$ is odd and $2^{b_j-b_i} m_j g_i$ is even,
+  \[
+    1 \le |m_i g_j - 2^{b_j-b_i} m_j g_i| = \frac{g_i g_j}{K_* D_i}|y_i - y_j| \ll \frac{m_i g_j}{q} \ll 2^{G_i - \gamma_i - (b_j - b_i)},
+  \]
+  using $|y_i-y_j|\le 2N/q$ since both $y_i,y_j$ lie in $(N-2N/q,N]$ and $g_j \le 2^{a-b_j+1}$. Charging the largest $b$ for each $(a,s,h,q)$ directly via $\sum_q R \le a+1$ costs $O_t(n^2)$ overall. For every non-maximal $b$, the displayed spacing yields $\gamma \le G + O(1)$ and restricts the multiples $b$ of $G$ to a span $\le G + O(1)$, hence $O_t(1)$ entries per $(a,s,h,q,G)$.
+  \item Now fix $(a,s,h,G)$ with $G \mid a$; each remaining entry contributes $O_t(G)$. For $R \le \sqrt{nG}$, $\gamma=2b+R-n+O(1)$ and $4<\gamma\le R+2$ confine $b$ to $n/2 + O(\sqrt{nG})$, giving $O(\sqrt{n/G})$ multiples of $G$ (each with $O_t(1)$ entries across all $q$). For $R > \sqrt{nG}$, $\sum_q R \le a + 1 \le n + 1$ permits at most $O(\sqrt{n/G})$ primes $q$ (each with $O_t(1)$ entries). Summing over $a \le n$ and $G \mid a$ gives total numerator
+  \[
+    \ll_t \sum_{G \le n} \lfloor n/G \rfloor \cdot G \sqrt{n/G} \le n^{3/2} \sum_{G \le n} \frac{1}{\sqrt{G}} \le 2 n^2
+  \]
+  by telescoping $1/\sqrt{G} \le 2(\sqrt{G}-\sqrt{G-1})$. Dividing by $\log_2(2y) \gg n$ yields $O_t(Z)$.
+\end{itemize}
+
+(b) A $q > 1$ marker satisfies $A < N^{1/3}$ and $\dist(z,\partial I_A) > P$ by~\eqref{eq:eq5}, whereas a strip reservation $z_0 = (A-1)w$ of $y = Aw > N - P$ satisfies $\frac{A-1}{A}N - z_0 < P$. Hence only $q = 1$ markers coincide with strip reservations. For fixed $A$, strip reservations $z$ lie in an interval of length $P$, while $q = 1$ marker owners $x = Cu$ satisfy $|x - z| = u \le \sqrt{KN}$ and $C \gg_t \sqrt{N}$; hence the owners $x$ lie in an interval of length at most $P + 2\sqrt{KN}$ and are multiples of a common power of $2$ of order at least $c_t\sqrt{N}$, giving $O_t(1)$ omissions per dyadic $A$.
+\end{proof}
+
+We now define the unified \emph{allowed step rate} $r(z,d)$ for $z \in \mathcal{O}_N$ and $d \in \mathcal{U}(z)$ (with $x = x^*(z) = Cu$, $M = z/u$, $q = q_x$ at a retained marker):
+\begin{equation}\label{eq:step-rate}
+  r(z,d) := \begin{cases}
+    0 & \text{if } d \text{ is prohibited at } z \text{ by~\eqref{eq:prohib},} \\[4pt]
+    \min\!\left(\dfrac{\Lambda(d)}{J(z)},\; \dfrac{\Lambda(d)}{2\log M + \log q + a}\right) & \text{if unprohibited, marker, } d \mid M, \\[8pt]
+    \min\!\left(\dfrac{\Lambda(d)}{J(z)},\; \dfrac{\Lambda(d)}{2\log M + \log q - b}\right) & \text{if unprohibited, marker, } q > 1,\, d = q^{\nu_q(M)+1}, \\[8pt]
+    \dfrac{\Lambda(d)}{J(z)} & \text{otherwise.}
+  \end{cases}
+\end{equation}
+Because $Mu \le N$, $q \le u$, and $\log u > a$, every denominator in~\eqref{eq:step-rate} is positive and at most $2Z$, so every unprohibited step satisfies $r(z,d) \ge \Lambda(d)/(2Z)$.
+
+\begin{proposition}[Global Slot Capacity $\le 1$]\label{prop:capacity}
+Define $w(y,z) := w_{\mathrm{bud}}(y,z) + w_{\mathrm{mark}}(y,z) + w_{\mathrm{res}}(y,z) + w_{\mathrm{LP}}(y,z)$ on $S \times \mathcal{O}_N$, where:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item $w_{\mathrm{bud}}(y,z) := \sum_{d \in \mathcal{U}(z)} w_{\mathrm{step}}(y,z,d)$, where $w_{\mathrm{step}}(y,z,d) := r(z,d)$ if $z = y \pm d$, or if $z = y \pm 3d$ with $4d \mid y$ and $3d \mid y$, and $0$ otherwise;
+  \item $w_{\mathrm{mark}}(y,z) := s_y$ if $z$ is a retained marker with winner $y$, and $0$ otherwise;
+  \item $w_{\mathrm{res}}(y,z)$ is $0$ unless $z = z_0(y)$ is a retained reservation of $y$, in which case (writing $w_y := \mathrm{oddPart}(y)$, $R(z) := \sum_{d \in \mathcal{U}(z)} r(z,d)$, and $x^* := x^*(z)$ when $z$ is a marker):
+  \[
+    w_{\mathrm{res}}(y,z) := \begin{cases}
+      1 - f(w_y)/Z & \text{if } y \text{ is strip, or \textup{(E1)} unmarked,} \\[4pt]
+      \max\!\bigl(0,\; \min(1 - f(w_y)/Z,\; 1 - R(z) - s_{x^*})\bigr) & \text{if } y \text{ is \textup{(E1)} at a marker, } q_{x^*} = 1, \\[4pt]
+      0 & \text{if } y \text{ is \textup{(E1)} at a marker, } q_{x^*} > 1, \\[4pt]
+      \frac{1}{2} - f(w_y/p)/Z & \text{if } y \text{ is upper LP with } p < w_y, \\[4pt]
+      0 & \text{otherwise;}
+    \end{cases}
+  \]
+  \item $w_{\mathrm{LP}}(y,z)$ is $0$ unless $y$ has a large prime $p \mid y$ with $p \mid z$, in which case it equals $\frac{1}{2}$ if $y$ is paired LP with $z = y \pm p$; $1$ if $y$ is retained upper LP with $w_y = p$ and $z = y - p$; $\frac{1}{2}$ if $y$ is low-dyadic omitted upper LP with $z \in \{y - p, y - 3p\}$; $\rho := \log p / Z$ if $y$ is retained upper LP with $p < w_y$ and $z = y - p$; and $0$ otherwise.
+\end{enumerate}
+Then $w(y,z) \ge 0$, $w(y,z) \neq 0 \implies \{y,z\} \in E(G_t(N))$, and $\sum_{y \in S} w(y,z) \le 1$ for every $z \in \mathcal{O}_N$.
+\end{proposition}
+
+\begin{proof}
+First check the support. A direct step has length $d\mid z$, and a substitute has length $3d\mid y$. A marker or reservation uses the sender's odd part, which is at least $t$. The LP steps have length $p$ or $3p$, each dividing the corresponding sender by the omission rule in the latter case. Thus every nonzero term is on an edge. Nonnegativity follows from the rate bounds and $0\le f(w_y)\le Z$. For an LP reservation, $w_y/p\le N/p<\sqrt N$, so $f(w_y/p)<Z/2$.
+
+For any $(z,d)$ with $d \in \mathcal{U}(z)$, at most one $y \in S$ has $w_{\mathrm{step}}(y,z,d) \neq 0$: direct users $z \pm d$ are adjacent (difference $2d \mid z + d$); a $3d$-substitute $y = z \pm 3d$ with $4d \mid y$ is adjacent to both $z \pm d$ (differences $2d, 4d \mid y$); and two $3d$-substitutes $z - 3d, z + 3d$ differ by $6d$, impossible when both are divisible by $4d$. Hence $\sum_{y \in S} w_{\mathrm{bud}}(y,z) \le \sum_{d \in \mathcal{U}(z)} r(z,d)$.
+
+We verify $\sum_{y \in S} w(y,z) \le 1$ by splitting on whether a large prime $p > P$ divides $z$:
+
+\smallskip
+\noindent\emph{Case 1: Some large prime $p > P$ divides $z$}.
+Since $P^2 > N$, $p$ is the unique large prime dividing $z$, and every $x \in S$ with $w_{\mathrm{LP}}(x,z) \neq 0$ has large prime $p$. By Lemma~\ref{lem:trim-geometry}(c), $z$ has no retained marker ($\sum w_{\mathrm{mark}} = 0$). All usual steps $d \in \mathcal{U}(z)$ divide $z/p$, so $\sum_{y \in S} w_{\mathrm{bud}}(y,z) \le \log(z/p)/J(z) \le 1 - \rho < \frac{1}{2}$ (as $\rho = \log p / Z > \frac{1}{2}$). At most one paired LP sender $x \in S$ satisfies $z = x \pm p$ (two would be $z \pm p$, adjacent at difference $2p$), and at most one upper LP sender $y \in S$ is divisible by $p$ (any two multiples of $p$ in $(N-p, N]$ coincide). Moreover, no non-LP sender can reserve $z$, since $p$ is nonexceptional ($p \nmid A - 1$) and divides no non-LP sender's odd part; thus only the unique upper LP multiple $y$ of $p$ (if present) can reserve $z$. We now check all four exact configurations:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Subcase 1a: No upper LP multiple of $p$ belongs to $S$.} Then $\sum w_{\mathrm{res}} = 0$, $\sum w_{\mathrm{LP}} \le \frac{1}{2}$, and $\sum w_{\mathrm{bud}} \le 1 - \rho < \frac{1}{2}$, giving total $< 1$.
+  \item \emph{Subcase 1b: $y \in S$ exists and $z = y - p$.} Any paired LP sender $x \in S$ with $z = x \pm p$ would equal $y$ or $y - 2p$ (impossible since $2p \mid y$ makes $y - 2p$ adjacent to $y$), so $\sum w_{\mathrm{LP}} = w_{\mathrm{LP}}(y,z)$. If $y$ has a retained reservation and $w_y = p$, then $z = (C-1)p = z_0(y)$, so $w_{\mathrm{res}} = 0$, all usual steps dividing $z$ are prohibited ($f(w_y/p) = f(1) = 0 \implies \sum w_{\mathrm{bud}} = 0$), and $w_{\mathrm{LP}}(y,z) = 1$. Otherwise, either $y$ has no retained reservation (e.g., $y$ is high-dyadic discarded or omitted, in which case $w_y = p$ may still give $z = y - p = z_0(y)$ with no retained reservation at $z$), or $y$ has a retained reservation with $p < w_y$ (so $z_0(y) = y - w_y < y - p = z$). In all such cases there is no retained reservation at $z$, so $\sum w_{\mathrm{res}} = 0$, $w_{\mathrm{LP}}(y,z) \le \rho$, and $\sum w_{\mathrm{bud}} \le 1 - \rho$, giving total $\le 1$.
+  \item \emph{Subcase 1c: $y \in S$ exists, $z = y - 3p$, and $y$ is low-dyadic omitted ($4 \mid C$, $3 \mid w_y$).} Then $4p \mid y$, so independence from $y$ forbids $y - 2p, y - 4p \in S$, ruling out any paired LP user at $z$; hence $\sum w_{\mathrm{LP}} = w_{\mathrm{LP}}(y,z) \le \frac{1}{2}$. Because $y$ is omitted, there is no retained reservation at $z$ ($\sum w_{\mathrm{res}} = 0$), and $\sum w_{\mathrm{bud}} \le 1 - \rho < \frac{1}{2}$, giving total $< 1$.
+  \item \emph{Subcase 1d: $y \in S$ exists and $z$ is in any other position.} Here $w_{\mathrm{LP}}(y,z) = 0$, so at most one paired LP user contributes $\sum w_{\mathrm{LP}} \le \frac{1}{2}$. If $y$ has a retained reservation at $z$ (so $z = z_0(y)$ and necessarily $p < w_y$), then a paired LP user \emph{can} coexist with $z_0(y)$: we have $\sum w_{\mathrm{res}} = \frac{1}{2} - f(w_y/p)/Z$ and (by~\eqref{eq:prohib}) $\sum w_{\mathrm{bud}} \le f(w_y/p)/Z$, summing to $\le \frac{1}{2} + (\frac{1}{2} - f(w_y/p)/Z) + f(w_y/p)/Z = 1$. If there is no retained reservation at $z$ (whether $z \neq z_0(y)$ or $y$ is discarded/omitted), then $\sum w_{\mathrm{res}} = 0$ and $\sum w_{\mathrm{bud}} \le 1 - \rho < \frac{1}{2}$, giving total $< 1$.
+\end{itemize}
+
+\smallskip
+\noindent\emph{Case 2: No large prime divides $z$}.
+Then $\sum w_{\mathrm{LP}} = 0$.
+\begin{itemize}[leftmargin=2em]
+  \item If $z$ is a retained marker (winner $x = Cu$, $M = z/u$, $q = q_x$), then $z$ is not a strip reservation by definition. Summing~\eqref{eq:step-rate} over $d \mid M$, the extra step $d_*$ (when $q > 1$), and the remaining divisors of $z$ yields $\sum_{d \in \mathcal{U}(z)} r(z,d) + s_x \le 1$ by Lemma~\ref{lem:trim-geometry}(d). If $z$ is also a retained \textup{(E1)} reservation, then for $q > 1$ we have $w_{\mathrm{res}} = 0$, while for $q = 1$ the formula for $w_{\mathrm{res}}$ explicitly caps $w_{\mathrm{res}} \le 1 - \sum_{d \in \mathcal{U}(z)} r(z,d) - s_x$, giving total $\le 1$.
+  \item If $z$ is not a retained marker, then $\sum w_{\mathrm{mark}} = 0$. At an unmarked retained reservation $z_0(y)$ (strip or \textup{(E1)}), $\sum w_{\mathrm{bud}} \le f(w_y)/Z$ and $w_{\mathrm{res}} = 1 - f(w_y)/Z$, summing to $\le 1$; at an unreserved, unmarked slot, $\sum w_{\mathrm{bud}} \le \log z / J(z) \le 1$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Bounding the total shortfall}\label{sec:shortfalls}
+
+Write $W_y=\sum_{z\in\mathcal O_N}w(y,z)$. It suffices to assign each sender a nonnegative error $e_y$ such that
+\[
+  W_y+e_y\ge1,\qquad \sum_{y\in S}e_y=O_t(Z).
+\]
+We call the terms added to $e_y$ \emph{credits}. They bound $(1-W_y)_+$ and do not enter any slot load. When a calculation is in units of $1/Z$, the \emph{numerator} of a weight $r$ means $Zr$. We use six classes, counting all discarded senders together.
+
+\subsection{Discarded and paired large-prime senders}
+Discarded senders (exceptional primes, high-dyadic upper, endpoint-trimmed reservations, and ordinary $u < U_0$) number at most $C_{\mathrm{disc}}(t) Z$ in total, contributing shortfall $\le C_{\mathrm{disc}}(t) Z$. Every paired large-prime sender $x$ ($p \le r_x$) receives $\frac{1}{2}$ at each of $x - p, x + p \in \mathcal{O}_N$, giving shortfall $0$.
+
+\subsection{Ordinary senders}\label{sec:ord-shortfall}
+Let $y = Dw$ be a surviving ordinary sender, let $q \ge t$ be its unique lost prime base (taking $q := 1$ when $y$ has no lost sign at any base $\ge t$, distinguishing this pre-reset base $q$ from the post-reset value $q_y$), let $\ell \in \{0,1,2\}$ be the number of lost signs at $q$ (with $\ell = 0$ if $q = 1$), let $j \in \{0,1\}$ indicate a double-loss restoration via Lemma~\ref{lem:double-loss}(d), and let $e \in \{0,1\}$ indicate a trimming reset via~\eqref{eq:trim}, so that $k_y = (\ell - j - e)\log q$. By Lemma~\ref{lem:double-loss}(b), the two signs together over all lost steps with base $< t$ have total $\Lambda$-weight at most $2 \cdot 2\log T = 4\log T$. Combining with $f(w) = \log w - \log\gcd(w, T) \ge \log w - \log T$ and $2b_0 = 6\log(2T) \ge 6\log T$, the unlost usual steps have total $\Lambda$-weight at least
+\[
+  2 f(w) - 4\log T - \ell\log q \;\ge\; 2\log w - 6\log T - \ell\log q \;\ge\; 2\log w - 2b_0 - \ell\log q.
+\]
+When $j = 1$, the two restored substitute slots $y \pm 3q$ are unprohibited and each delivers $\ge \frac{\log q}{2Z}$ (total $\ge \frac{\log q}{Z}$); when $e = 1$, the trimming credit supplies $\frac{\log q}{Z}$. Because any loss puts $y \in I_A \implies y > N/3 \implies L_y = \log(6y) > \log(2N) > Z$, we have $Q_y \ge L_y > Z$, so $(j+e)\frac{\log q}{Z} \ge (j+e)\frac{\log q}{Q_y}$. Adding the unlost requests $\Lambda(d)/Q_y$, restoration, trimming credit, and $2s_y$ yields
+\[
+  \frac{2\log w - 2b_0 - \ell\log q}{Q_y} + \frac{(j+e)\log q}{Q_y} + 2s_y = \frac{2\log w - k_y - 2b_0}{Q_y} + 2s_y \ge 1.
+\]
+Hence the shortfall of $y$ is bounded by its trimming credit ($O_t(Z)$ overall by Lemma~\ref{lem:trim-geometry}(a)) plus its marker omission/collision credit ($O_t(Z)$ overall by Lemma~\ref{lem:collisions}) plus the sum of positive rate shortages $\max\bigl(0,\, \Lambda(d)/Q_y - r(y \pm d, d)\bigr)$ over all unlost usual signs.
+
+Note first that at any \emph{unreduced} unprohibited contact $z = y \pm d$ ($d \mid w$), we have $d \le y/2$, so $z \le 3y/2$, whence $J(z) = \log(\min(N, 4z)) \le \log(6y) = L_y \le Q_y$; thus $r(z,d) = \Lambda(d)/J(z) \ge \Lambda(d)/Q_y$ incurs \emph{zero} rate shortage. It remains to bound reduced marker contacts.
+
+To bound the rate shortages we use the \emph{Binary Windows Lemma}: suppose positive integers $v$ carry dyadic scales $D = D(v) \le M_{\max}$ (with $M_{\max} \ge 2$) satisfying $\min(D(v), D(v')) \mid (v - v')$ for all $v \neq v'$. Fixing a center $\beta \in \R$ and setting $U(v) := 1 + |v - \beta|$, for every constant $c_0 \ge 0$ we have
+\begin{equation}\label{eq:binwin}
+\begin{aligned}
+  \sum_v \bigl(\log(D(v)/U(v)) + c_0\bigr)_+
+  &\le \log M_{\max} + (c_0 + \log 2)\bigl(\lceil 2 e^{c_0} \rceil + 1\bigr)\bigl(\lfloor \log_2 M_{\max} \rfloor + 1\bigr) \\
+  &= O_{c_0}(\log M_{\max}).
+\end{aligned}
+\end{equation}
+Indeed, split each positive summand by separating the interval remainder from the bounded part:
+\[
+  \bigl(\log(D/U) + c_0\bigr)_+ \;\le\; \bigl(\log(D/(2U))\bigr)_+ + \mathbf{1}_{U \le e^{c_0} D}\,(c_0 + \log 2).
+\]
+For each of the at most $\lfloor \log_2 M_{\max} \rfloor + 1$ dyadic scales $D \le M_{\max}$, all $v$ with $D(v) = D$ lie in a single residue class modulo $D$, so at most $\lceil 2 e^{c_0} \rceil + 1$ of them satisfy $U(v) \le e^{c_0} D$, each contributing at most $c_0 + \log 2$ to the bounded part. For the interval remainder, the open intervals $(\log(2U(v)), \log D(v)) \subseteq [0, \log M_{\max}]$ are pairwise disjoint because an overlap would force $\min(D, D') > 2\max(U, U') \ge |v - v'|$, contradicting $\min(D, D') \mid (v - v')$; hence their total length is at most $\log M_{\max}$.
+
+In the rest of this subsection $q=q_x$ denotes the post-trimming base of the marker owner $x$, with $q=1$ when $k_x=0$. For the first two contact classes below we apply~\eqref{eq:binwin} to reduced marker contacts $(y, z, d)$ with $z = Mu = y \pm d$ ($m := \log M$) by writing $z = J_* v$ with odd coefficient $J_* \in \{M, Mq\}$. By Lemma~\ref{lem:trim-geometry}(b) we have $C \le 2M$ and $u \le K C q \le 2 K M q$; when $q > 1$, $q^2 \le 3z$ (from $q < A < N^{1/3}$ and $z \in I_A \implies z > N/3$) forces $q \le 6 K M^2$. Since $y \le 2z$, every contact satisfies the local height bound
+\[
+  D \;\le\; y \;\le\; 48 K^2 M^4.
+\]
+Thus~\eqref{eq:binwin} with $M_{\max} := 48 K^2 M^4$ yields $O_t(\log M_{\max}) = O_t(m)$.
+
+Write $k = k_y$. For a contact with $d \mid M$ put $J_* = M$ and $h = k_x = \log q_x$. For the extra level over $q_x \mid M$ with $q_x > 1$ put $J_* = M q_x$ and $h = 0$. Define $B_* = 2\log J_* + h + a$. In the first case this is the second denominator in the rate~\eqref{eq:step-rate}; in the second case it dominates that denominator, since $2\log M + \log q_x - b \le 2\log(M q_x) + a$. As $J(z) \le Q_y$, the deficit per unit $\Lambda(d)$ is at most $(1/Q_y - 1/B_*)_+$. Also $Q_y \ge L_y \ge m$ since $M \le z \le 3y/2$, and $B_* \ge 2m$. Given a fixed center $\beta \in \{0, N/J_*\}$ and $U(v) := 1 + |v - \beta|$, we separate near and far points:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Near center ($U(v) < 4$):} at most $7$ integers $v$ satisfy $|v - \beta| < 3$, and each has shortage per unit $\Lambda(d)$ at most $1/Q_y \le 1/m$, contributing at most $7/m$.
+  \item \emph{Far from center ($U(v) \ge 4$):} for $\beta = 0$, $v \ge 1$ gives $U \cdot 1 = 1 + v \le 2v \le 24v$. For $\beta = N/J_*$ with a witnessing dyadic index $F \ge 2$ satisfying $k + h \le 2\log F$, $N \le 6z$, and $N - z \le 2N/F + J_*$ (the last two bounds follow if $y$ or $z$ lies in $I_F$, since $y\le 2z$ and $y\le z+J_*$), since $v \le N/J_*$ and $U = 1 + (N/J_* - v) \ge 4$, we obtain $J_* U = N - z + J_* \le 2(N - z - J_*) \le 4N/F \le 24 z/F = 24 J_* v / F$, whence $F U \le 24v$. For either center take the corresponding $F$, with $F = 1$ for the zero center when $k + h = 0$. Using $J_* F U \le 24z \le 36y$, $k + h \le 2\log F$, and $Q_y \ge 2\log(y/D) - k - 2b_0$, we obtain
+  \[
+    B_* - Q_y \le 2\log(D/U) + 2\log 36 + a + 2b_0.
+  \]
+  Division by $Q_y B_* \ge m^2$ now gives
+  \[
+    (1/Q_y - 1/B_*)_+ \le \frac{2}{m^2}\bigl(\log(D/U) + \log 36 + a + b_0\bigr)_+.
+  \]
+  
+\end{itemize}
+Summing over $v$ separately for each of the two centers via~\eqref{eq:binwin} with $M_{\max} = 48 K^2 M^4$ therefore gives total shortage per unit $\Lambda(d)$ at most $\frac{14}{m} + \frac{2}{m^2} O_t(m) = O_t(1/m)$. We now check the three contact classes:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Steps $d \mid M$:} Take $J_* = M$, $h = k_x$, and $v = u$. Fix a dyadic $C \ge 4$, a sign $\epsilon \in \{-1, 1\}$ (fixing $M = C + \epsilon$), $d \mid M$, and sign $\sigma \in \{-1, 1\}$ in $y = Mu + \sigma d$. Since $M$ is odd, $\min(D, D') \mid (u - u')$ for distinct senders $y, y'$.
+
+First consider an unrestored double-loss sender $y = 2w$ ($D = 2$, $k_y = 2\log p$, $p = B - 1$, $y \in I_B$) meeting a $q_x > 1$ marker from $I_A$: since $z \in I_A$ and $d \le M \le 2\eta N/A$, $2N/B>N-y\ge N-z-d\ge (1-2\eta)N/A\ge N/(2A)$ gives $B\le4A$, whence~\eqref{eq:eq5} gives $Dp\sqrt{q_x}/u \le 24\eta$ and $2m + k_x + a - Q_y \le 2\log(36\eta) + a + 2b_0 \le 0$ by~\eqref{eq:par5}, yielding \emph{zero} shortage.
+
+In all remaining cases (including $D = 2$ at $q_x = 1$), either $k + h = k_y + k_x = 0$ (apply the above with $\beta = 0$, $F = 1$) or we take $F$ to be the larger witnessing dyadic index of $x$ or $y$ (giving $k + h \le 2\log F$, $\beta = N/M$, $N \le 6z$, and $N - z \le 2N/F + M$); this bounds the sum over $u$ by $O_t(\Lambda(d)/m)$. Summing over $d \mid M$ gives $O_t(\log M / m) = O_t(1)$ per $M$, and summing over $O(Z)$ pairs $(C, \epsilon)$ yields $O_t(Z)$.
+
+  \item \emph{Extra step $d_* = q^{\nu_q(M)+1}$ ($q = q_x > 1$) with $q \mid M$:} Take $J_* = Mq$, $h = 0$, and $v = u/q \in \N$. Fixing dyadic $C \ge 4$ and $(\epsilon, q, \sigma)$, we have $y = q^{\nu_q(M)+1}\bigl((M/q^{\nu_q(M)})v + \sigma\bigr)$, so $\min(D, D') \mid (v - v')$ (as $J_*$ is odd). Setting $F = 1$ ($\beta = 0$) when $k = k_y = 0$, or $F = B$ ($\beta = N/(Mq)$, using $k_y \le 2\log B$ even for a double loss) when $k_y > 0$, yields total shortage $O_t(\log q / m)$ per $(C, \epsilon, q, \sigma)$. Summing over $q \mid M$ and $(C, \epsilon)$ gives $O_t(Z)$.
+
+  \item \emph{Extra step $d_* = q$ ($q = q_x > 1$) with $q \nmid M$:} Write $u = qv$, so $y = q(Mv + \sigma)$. First we establish $v > 1$ and $C > K + 2$: by~\eqref{eq:par3} and~\eqref{eq:par5}, $a \ge 2\log K + \log 2 + b$ and $\eta \le \frac{1}{24} e^{-(a + 2b_0 + 20)}$ give $3\eta K^2 \le \frac{1}{8}$ (hence $9 K^2 \eta < 1$). Together with $qv = u > A\sqrt{q}/(3\eta) \ge q/(3\eta)$ from~\eqref{eq:eq5} (as $q \le A$), this forces $v > 1/(3\eta) > 3K^2 > 1$; combining $3K^2 < v \le KC$ (from $u = qv \le KCq$) with $K \ge 7$ yields $C > 3K > K + 2$.
+
+Now we bound $D = 2^{\nu_2(y)}$: if $D < C$, then $D \mid (\epsilon v + \sigma)$ gives $D \le v + 1 \le 2v$; if $D \ge C$, write $v = \ell C + \delta$ with $\delta = -\epsilon\sigma \in \{-1, 1\}$ and $1 \le \ell \le K + 1$, so $Mv + \sigma = C(\ell C + \epsilon\ell + \delta)$. If $\epsilon\ell + \delta = 0$, then $\ell = 1$, $v = C - \epsilon$, and $y = C^2 q$, making $|y - x| = Cq \ge t$ divide both $x$ and $y$, contradicting independence of $S$. Hence $0 < |\epsilon\ell + \delta| \le K + 2 < C$, which prevents $2$-adic cancellation between $\ell C$ and $\epsilon\ell + \delta$, forcing $D/C = 2^{\nu_2(\epsilon\ell + \delta)} \le K + 2$ and thus $D \le 2(K+2)v$.
+
+Finally, since $q < A < P$, Eq.~\eqref{eq:eq5} places $y = z \pm q \in I_A$. Because $q \mid y$ and $q \mid (A-1)$, any loss of $y$ in $I_A$ must have base $q$; $y$ cannot have a double loss at $q$ (otherwise neither sign at step $q$ would be requested), so $k_y \le \log q = k_x$. Therefore $Q_y \ge 2\log(y/D) - k_y - 2b_0 \ge 2m + k_x - 2\log(2(K+2)) - 2b_0 - 10 = 2m + k_x - b$ by~\eqref{eq:par2}, yielding \emph{zero} shortage.
+\end{enumerate}
+Summing over all surviving ordinary senders gives total shortfall $\le C_{\mathrm{ord}}(t) Z$.
+
+\subsection{Senders in the boundary strip}\label{sec:strip}
+Let $y = Aw$ be a low-dyadic strip sender ($w > P$). If $y$ has a retained reservation $z_0 = (A-1)w$, it receives $1 - f(w)/Z$ at $z_0$ plus all lower steps $y - d$ ($d \mid w$ usual), none of which can be prohibited (a prohibition puts $y \in I_B$, contradicting $r_y < P < N/B$).
+
+If $y$ is omitted ($4 \mid A$, $3 \mid w$), it uses all lower steps $y - d$, all in-range upper steps $y + d \le N$, and for each out-of-range upper step the substitute $y-3d$. Here $3d\mid y$ unless $d=3^{\nu_3(w)}$, which we may skip. Since $A\ge4$, all substitutes are positive. Thus before credits this supplies numerator $\ge 2f(w) - \log 3 \ge Z$ since $w > P = H\sqrt{N}$. Every credit for a prohibited $3d$-substitute or marker reduction ($r(z,d) < \Lambda(d)/Z$) falls into three classes:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \emph{Prohibited $3d$-substitutes:} necessarily $d \le P$ (as $T(B-1) < P$ for all $B \le \sqrt{N}/(2H)$), so $y - 3d > N - 4P$ forces $B > N/(4P)$ and $y \equiv 3d \pmod{B-1}$ in an interval of length $P$, giving $O_t(1)$ senders per $(B,d)$ and total credit $O_t(Z)$.
+  \item \emph{Marker reductions with $d \le P$:} since $z > N - 4P$, any $q > 1$ marker is impossible ($N - z \ge N/B > N^{2/3} > 4P$ by $(4H)^6 < N$), leaving only $q = 1$ markers with $d \mid M$ and $M \gg_t \sqrt{N}$, giving $O_t(1)$ choices of $y \in \{Mu \pm d, Mu + 3d\}$ in the strip per $(M,d)$, summing to $O_t(Z)$.
+  \item \emph{Marker reductions with $d > P$:} here $d \mid y$ and $r_y < P < d$ uniquely determine $y$ from $d$ (\emph{last-multiple uniqueness}). Summing $\Lambda(d)/Z$ over $d \mid M$ and over $d_* = q^{\nu_q(M)+1} > P$ (which forces $q \mid M$ as $q < P$) gives $O(1)$ per $M$, hence $O_t(Z)$ overall.
+\end{enumerate}
+
+\subsection{Prime-power \textup{(E1)} upper senders}\label{sec:E1}
+Let $y = Aw$ be a low-dyadic \textup{(E1)} sender with unique special prime power $p^e \mid w$ ($e \ge 2$, $p \le P \le r_y < p^e$).
+
+\smallskip
+\noindent\emph{Step 1 (Special-base credits for prohibited or reduced signs).} Assigning nominal rate $\log p / Z$ to every in-range sign $z = y \pm p^j$ ($1 \le j \le e$) of a usual step $p^j$, the aggregate \emph{shortfall credit}
+\[
+  \sum \bigl(\log p / Z - r(z, p^j)\bigr)_+
+\]
+(where $r(z, p^j) = 0$ if prohibited, and the summand vanishes whenever $z$ is unprohibited and unreduced since $J(z) \le Z$) is $O_t(Z)$ across all \textup{(E1)} senders. Only a prohibited or reduced sign can give a positive summand. We bound these summands in three groups.
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Prohibited signs:} For fixed $(B,p)$, at most one \textup{(E1)} sender $y$ lies in $I_B$ (two differ by a multiple of the smaller $p^e > r_y \ge N/B$, exceeding the length $< N/B$ of $I_B$), so summing over $p^j \mid T(B-1)$ and dyadic $B$ costs $\le 2\sum_B \log(T(B-1))/Z = O_t(Z)$.
+  \item \emph{Marker reductions with $p \mid M$:} Here $y > N/2$ and~\eqref{eq:marker-box} imply $M \gg_t N^{1/4}$. Write $M = m p^\ell$ ($p \nmid m$). For $j = e$, last-multiple uniqueness $r_y < p^e$ gives at most one $y$ per $(p,e)$ and $\le \ell + 1$ exponents per $p \mid M$, summing to $O(\log M / Z) = O(1)$ per $M$. For $j < e$, taking $p$-adic valuations in $z = y \pm p^j$ restricts $j \in \{\ell, \ell + 1\}$. If $m \le N^{1/10}$, then $p^\ell \gg_t N^{3/20}$ leaves $O(1)$ primes $p$ per $M$, each admitting $\le Z/\log p$ exponents $e$ (one $y$ each), costing $O_t(1)$ per $M$.
+
+If $m > N^{1/10}$, fixing $(M, p, j, \pm)$, any two senders with $e < e'$ satisfy $r_{y'} - r_y \ge m p^e > m r_y$ (their residuals agree mod $M$ and are remainders of $N$ mod $p^e, p^{e'}$), permitting $O(1)$ exponents $e$ since $r_y \ge P$, again summing to $O_t(1)$ per $M$.
+  \item \emph{Marker reductions with $p \nmid M$:} Necessarily $p = q_x > 1$ and $j = 1$; since $q_x < P$, Eq.~\eqref{eq:eq5} puts $y \in I_A$ with $p \mid (A-1)$, where uniqueness per $(A,p)$ again bounds the total by $O_t(Z)$.
+\end{itemize}
+
+\smallskip
+\noindent\emph{Step 2 (Omitted \textup{(E1)} senders, $4 \mid A$ and $3 \mid w$).} Replace each out-of-range upper step $y + p^j > N$ ($p^j > r_y \ge P$, never prohibited) by $y - 3p^j$, skipping at most $3^{\nu_3(w)}$. Marker reductions on these $3d$-substitutes are charged to the last-multiple bound of Section~\ref{sec:strip}(c) ($O_t(Z)$), leaving numerator $\ge 2\log(p^e) - 2\log T - \log 3 > Z$.
+
+\smallskip
+\noindent\emph{Step 3 (Retained \textup{(E1)} reservation meeting a $q > 1$ marker, and the $676 Z$ exception count).} Suppose $z_0 = (A-1)w = Mu$ meets a retained marker with $q = q_x > 1$. By~\eqref{eq:eq5} and disjointness of $\{I_A\}$, we have $A < N^{1/3}$ and $q \mid (A-1)$, hence $w \mid M(u/q)$. Since $u/q \le \sqrt{KN} < P < p^e$, it follows that $p \mid M$.
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Exceptional primes $p > N^{1/14}$:} Fix a marker coefficient $M = C \pm 1 \le N$. At most $13$ distinct primes $p \mid M$ can satisfy $p^{14} > N$ (otherwise their product dividing $M$ would exceed $N$). For each such $p$, the exponent $e = \nu_p(y)$ satisfies $1 \le e \le 13$ (as $p^e \le y < N < p^{14}$). Because $N - y < p^e$, each pair $(p, e)$ uniquely determines $y$ by last-multiple uniqueness, giving at most $13 \times 13 = 169$ senders per $M$. Summing over at most $2\lfloor \log_2 N \rfloor \le 4\log N$ dyadic coefficients $M \le N$ bounds the total number of such senders by $169 \times 4\log N = 676 Z$.
+  \item \emph{Remaining primes $p \le N^{1/14}$:} Here $w_{\mathrm{res}}(y, z_0) = 0$. Put $h = w/p^e$ and let $\ell$ be the largest power of $p$ at most $r_y$; then $\ell p > r_y \ge P$. Every usual cofactor step $d \mid h$ satisfies $d \le N/(AP) < P \le r_y$ (both signs in range), and at most one sign can be prohibited (both prohibited would force $B - 1 \mid d$ and $y \in I_B$, giving $y \ge 2 d p^e > 2(B-1)N/B \ge N$, impossible), so the cofactor contributes at least $\frac{1}{2}f(h)$ at rate $\ge \Lambda(d)/(2Z)$. With the credits of Step~1 included, the numerator is at least
+  \[
+  \begin{aligned}
+    f(p^e) + f(\ell) + \tfrac{1}{2} f(h)
+    &\ge \log w - \tfrac{1}{2}\log h + \log P - \log p - \tfrac{5}{2}\log T \\
+    &\ge Z - \log 2 - \tfrac{1}{2}\log A - \tfrac{1}{2} Z + \tfrac{3}{2}\log P - \log p - \tfrac{5}{2}\log T \\
+    &\ge Z + Z/84 + \tfrac{3}{2}\log H - \tfrac{5}{2}\log T - \log 2 > Z.
+  \end{aligned}
+  \]
+  Indeed, $y = Aw > N/2$, $h \le N/(AP)$, $A < N^{1/3}$, $p \le N^{1/14}$, and $\log P = Z/2 + \log H$. The last strict inequality follows from $\log H \ge 3\log T + a/2 + b_0 + 11$, as verified in Step~4.
+\end{itemize}
+
+\smallskip
+\noindent\emph{Step 4 (Retained \textup{(E1)} reservation unmarked or meeting a $q = 1$ marker).} Put $b_*:=p^e$, $h:=w/p^e$, and let $\ell$ be the largest power of $p$ with $\ell \le r_y$ (since $p \le P \le r_y < p^e$, we have $\ell p > r_y \ge P$ and $\ell \ge p$, whence $\ell^2 \ge \ell p \ge P$). Whether $z_0$ is unmarked or meets a $q = 1$ marker $Mu$, the actual reservation payment satisfies the explicit bound
+\[
+  Z w_{\mathrm{res}}(y, z_0) \;\ge\; Z - \log w - \frac{1}{2}\log A - \left(\frac{a}{2} + b_0 + 10\right).
+\]
+To see the reservation bound, first note that $f(w) \le \log w$ handles the unmarked case and the first entry of the minimum in the marked case. For the other entry write $B = A - 1$ and $z = z_0 = Bw = Mu$, with $m = \log M$, $s = s_x$, $R = R(z)$, and $\lambda = \min\bigl(1,\, Z/(2m + a)\bigr)$. Here $q_x = 1$ and $J(z) = Z$. Extend $r(z,d)$ by zero off the usual steps. For every $d \mid z$,
+\[
+  Z r(z,d) + (1 - \lambda)\mathbf{1}_{d \mid M}\Lambda(d) + \lambda\mathbf{1}_{d \mid B}\Lambda(d) \;\le\; \Lambda(d).
+\]
+In fact, $d \mid B$ forces a zero rate, including on the intersection $d \mid \gcd(M, B)$, while for $d \mid M$ the rate is at most $\lambda \Lambda(d)/Z$. Summing over $d \mid z$ and using $\sum_{d \mid n} \Lambda(d) = \log n$ gives
+\[
+  Z R + (1 - \lambda)m + \lambda\log B \;\le\; \log z = \log w + \log B.
+\]
+Since $N/3 < z \le 2x$ and $x \le N$, we have $Z \le L_x \le Z + \log 6$. As $s > 0$ and $\log u = \log z - m$,
+\[
+  Z s \;\le\; L_x s = L_x/2 - \log u + b_0 \;\le\; m - Z/2 + b_0 + 10.
+\]
+Since $\lambda m\le Z/2$ and $\lambda\le1$, we have $(1-\lambda)m\ge(m-Z/2)_+$. Also $m\le Z$ gives $\lambda\ge Z/(2Z+a)\ge 1/2-a/(2Z)$. Moreover, $0 \le \log B \le \log A \le Z$ and $1 - \lambda \le 1/2 + a/(2Z)$ give $(1 - \lambda)\log B \le (\log A + a)/2$. Thus $Z(R + s) \le \log w + (\log A + a)/2 + b_0 + 10$, proving the same lower bound for $Z(1 - R - s)$; taking the minimum and then the positive part preserves this lower bound.
+
+Meanwhile, after Step~1 credits, the lower powers of $p$ contribute $f(b_*) \ge \log b_* - \log T$, the in-range upper powers of $p$ contribute $f(\ell) \ge \frac{1}{2}\log P - \log T$, and the usual cofactor steps contribute at least $\frac{1}{2}f(h) \ge \frac{1}{2}\log h - \frac{1}{2}\log T$. Using $\log w = \log b_* + \log h$, $\log h \le Z - \log A - \log P$, and $\log P = \frac{1}{2}Z + \log H$, the total numerator is at least
+\[
+  \left(f(b_*) + f(\ell) + \frac{1}{2}f(h)\right) + Z w_{\mathrm{res}}(y, z_0)
+  \;\ge\; Z + \log H - \left(\frac{5}{2}\log T + \frac{a}{2} + b_0 + 10\right) \;\ge\; Z,
+\]
+since~\eqref{eq:par6} gives $H \ge T e^{a + b_0 + 20}$ and hence explicitly
+\[
+  \log H \;\ge\; 3\log T + \frac{a}{2} + b_0 + 11,
+\]
+because $3\log T\le b_0$ and $a\ge 80b_0$. This also proves the estimate used in Step~3.
+
+Summing all cases gives total \textup{(E1)} shortfall $\le C_{\mathrm{E1}}(t) Z$.
+
+\subsection{Upper large-prime senders}\label{sec:lp-shortfall}
+Let $y = Awp$ be a low-dyadic upper LP sender with $\rho = \log p / Z > \frac{1}{2}$. If $y$ is omitted ($4 \mid A, 3 \mid w$), it receives $\frac{1}{2}$ at each of $y - p, y - 3p$; if retained with $w = 1$, it receives $1$ at $y - p$ (shortfall $0$ in both cases). If retained with $w > 1$, it receives $\rho$ at $y - p$ and $\frac{1}{2} - f(w)/Z$ at $z_0(y) = (A-1)wp$, leaving numerator target $f(w) - (\rho - \frac{1}{2})Z$.
+
+Because $w \le N/p < P$, every usual step $d \mid w$ can be routed to an unprohibited sign $z \in \{y-d, y+d\}$: inside the strip $y - d$ is unprohibited; outside the strip ($r_y \ge P > 0$) both signs lie in $[1,N]$ and at most one can be prohibited, since both prohibited would put $y \in I_B$ (closed right endpoint $y \le \frac{B-1}{B}N$) with $B - 1 \mid d \le w$, whereas $B \ge N/r_y > N/p \ge Aw \ge 2w$, impossible.
+
+Crediting $\Lambda(d)/Z$ whenever $r(z,d) < \Lambda(d)/(2\log p)$ yields usual budget $\ge f(w)/(2\log p) = \frac{f(w)}{2\rho Z}$, which satisfies
+\[
+  \frac{f(w)}{2\rho} \ge f(w) - \left(\rho - \frac{1}{2}\right) Z
+\]
+because $f(w) \le \log(N/p) = (1 - \rho) Z \le \rho Z$ and $(2\rho - 1)(\rho Z - f(w)) \ge 0$.
+
+Credited contacts inside the strip ($d < P$) are handled by the strip small-step bound $O_t(Z)$. Outside the strip, at a $q > 1$ marker, $|y - z| = d < P$ puts $y \in I_B$ by~\eqref{eq:eq5}, so $p > r_y \ge N/B \ge M\sqrt{q}/(2\eta)$, whence~\eqref{eq:par5} gives $2\log p \ge 2\log M + \log q + a$ and \emph{zero} shortfall. At a $q = 1$ marker, $2\log p < 2\log M + a$ gives $r_y < p < e^{a/2} M$, leaving $O_t(1)$ choices of $y = Mu \pm d$ per $(M,d)$ and total credit $O_t(Z)$.
+
+\medskip
+Combining the six shortfall bounds with Propositions~\ref{prop:capacity} and~\ref{prop:master} yields $M_t(N) \le \lceil N/2 \rceil + C_{\mathrm{main}}(t) \log N$ for all $N \ge 2$. For real $t>1$ take $C_t=C_{\mathrm{main}}(\lceil t\rceil)$. Proposition~\ref{prop:lower} now completes the proof of Theorem~\ref{thm:main}. \qed
+
+\section{Formal verification and finite checks}\label{sec:lean}
+
+Table~\ref{tab:modules} lists the principal steps. The formal proof uses Lean~4.33.1 with Mathlib. For integer thresholds the predicate
+\nolinkurl{Erdos635.IsValidSet} includes both containment in $[1,N]$ and the forbidden-difference condition. The real-threshold definition \nolinkurl{Codex635.M} takes the supremum of cardinalities over the admissible members of a finite powerset. The empty set belongs to that family. The lemmas \nolinkurl{Codex635.attained} and \nolinkurl{Codex635.card_le} show that this supremum is attained and is an upper bound. In particular, the quantifiers in \nolinkurl{Codex635.M_excess} place both constants before $N$.
+
+\begin{table}[htbp]
+\centering
+\caption{Selected declarations in the proof. Names in the first seven rows are relative to the namespace \nolinkurl{Erdos635}.}
+\label{tab:modules}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Argument & Lean declaration\\
+\midrule
+Reduction to weights & \nolinkurl{card_le_of_weight_assignment}\\
+Loss of both signs & \nolinkurl{double_loss_restoration}\\
+Marker collisions & \nolinkurl{Collision.removed_marker_sum}\\
+Slot capacity & \nolinkurl{totalWeight_cap}\\
+Dyadic windows & \nolinkurl{binary_windows_sum_bound}\\
+Total shortfall & \nolinkurl{totalWeight_shortfall_le}\\
+Integer maximum & \nolinkurl{erdos_635_maxCard_theta}\\
+Real maximum & \nolinkurl{Codex635.M_excess}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dependency closure of \nolinkurl{Erdos635.Main} contains 51 local modules. Two entry points and one standalone auxiliary module bring the distribution to 54 modules. We replayed all of them using \nolinkurl{leanchecker} and checked the axiom dependencies. The only axioms used are \nolinkurl{propext}, \nolinkurl{Classical.choice} and \nolinkurl{Quot.sound}. Replay uses the Lean kernel. The companion files include the build instructions and a map from the argument to the source files.
+
+The integer formulation also allows comparison with the formulation in~\cite{FormalConjectures635}. Our result determines the order of the excess. It leaves the request for an exact general value in part~(i) open.
+
+For a separate finite check we computed independence numbers by branch and bound and by CP-SAT. The two methods agreed on all 240 instances, covering $1\le N\le 40,80,60,60$ for $t=1,2,3,4$, respectively. At the four upper endpoints the values were $20,43,33,35$. These checks give small examples of the extremal problem. The asymptotic estimate follows from the weight construction.
+
+\section*{Use of computational tools}
+The author directed the use of NEON in Antigravity and OpenAI Codex (GPT-6) for the development of the argument, formalization in Lean, computational checks, and preparation and revision of the manuscript. The Lean proof and the finite computations can be checked separately.
+
+\medskip
+\noindent\textbf{Proof files.} \href{https://github.com/jeckside/erdos-635/tree/v1.0.0}{Lean sources (v1.0.0)} and guide at
+\url{https://github.com/jeckside/erdos-635}.
+
+\smallskip
+\noindent\copyright\ 2026 Eugene Volokitin. Article licensed under
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Code licensed under MIT.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}

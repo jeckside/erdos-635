@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: Please cite the paper when referring to the theorem. Cite the software release when using the formal proof
+  or verification code.
+type: software
+title: Lean 4 proof and verification code for The Logarithmic Order of the Excess in Erdős Problem 635
+authors:
+- family-names: Volokitin
+  given-names: Eugene
+  affiliation: Saint Petersburg State University of Aerospace Instrumentation (SUAI)
+version: 1.0.0
+date-released: '2026-12-13'
+repository-code: https://github.com/jeckside/erdos-635
+url: https://github.com/jeckside/erdos-635/releases/tag/v1.0.0
+license: MIT
+keywords:
+- Erdős Problem 635
+- extremal number theory
+- independent sets
+- Lean 4
+- Mathlib
+- formal verification
+preferred-citation:
+  type: unpublished
+  authors:
+  - family-names: Volokitin
+    given-names: Eugene
+    affiliation: Saint Petersburg State University of Aerospace Instrumentation (SUAI)
+  title: The Logarithmic Order of the Excess in Erdős Problem 635
+  year: 2026
+  url: https://github.com/jeckside/erdos-635/releases/tag/v1.0.0
+  notes: Preprint with a Lean 4 formalization, version 1.0.0.

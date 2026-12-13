@@ -1,0 +1,56 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{1}
+
+\bibitem{Arun2026}
+Rohan Arun, \emph{An elementary subexponential quantitative upper bound for
+  {E}rd{\H{o}}s problem \#635},
+  \href{https://github.com/rohanarun/erdos-635-sharper-bound/blob/287b6192cb9c7c2885230e595aa7ddc69c9846ae/paper.tex}{GitHub,
+  rev.~\texttt{287b6192}}, December 2026, Preprint.
+
+\bibitem{Bloom635}
+Thomas~F. Bloom, \emph{{E}rd{\H{o}}s problem \#635},
+  \url{https://www.erdosproblems.com/635}, 2026, Discussion by L. Price and T.
+  Tao, 30--31 January 2026,
+  \url{https://www.erdosproblems.com/forum/thread/635}.
+
+\bibitem{El79}
+Peter D. T.~A. Elliott, \emph{Probabilistic number theory {I}: Mean-value
+  theorems}, Grundlehren der mathematischen Wissenschaften, vol. 239,
+  Springer-Verlag, New York--Berlin, 1979,
+  \url{https://doi.org/10.1007/978-1-4612-9989-9}.
+
+\bibitem{Gu83}
+Richard~K. Guy, \emph{A miscellany of {E}rd{\H{o}}s problems}, The American
+  Mathematical Monthly \textbf{90} (1983), no.~2, 118--120,
+  \url{https://doi.org/10.1080/00029890.1983.11971168}.
+
+\bibitem{Lopez2026}
+Manuel Lopez, \emph{An upper bound {$N/2 + O(N e^{-c\sqrt{\log N}})$} for
+  {E}rd{\H{o}}s problem \#635},
+  \href{https://github.com/jmanuellb/erdos-635-lean/blob/4d13b854fa881343206737f6724e6ecfdefc695f/note/note.md}{GitHub,
+  rev.~\texttt{4d13b854}}, November 2026, Theorem B and Conjecture 6.1.
+
+\bibitem{Ru99}
+Imre~Z. Ruzsa, \emph{{E}rd{\H{o}}s and the integers}, Journal of Number Theory
+  \textbf{79} (1999), no.~1, 115--163,
+  \url{https://doi.org/10.1006/jnth.1999.2395}.
+
+\bibitem{FormalConjectures635}
+{The Formal Conjectures Authors}, \emph{Formal conjectures {PR} \#7346:
+  Formalise {E}rd{\H{o}}s problem 635},
+  \url{https://github.com/google-deepmind/formal-conjectures/pull/7346},
+  December 2026, Revision \texttt{4bc2265a}.
+
+\bibitem{Zheng2026}
+Zeyu Zheng, Shengtong Zhang, Jeremy Avigad, Prasad Tetali, and Sean Welleck,
+  \emph{The problem is the problem: Towards scalable mathematical discovery},
+  arXiv:2608.16977 [cs.AI], \url{https://arxiv.org/abs/2608.16977v1}, August
+  2026, Appendix C.4, pp.~41--44.
+
+\end{thebibliography}
